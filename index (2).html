@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Indicadores Históricos · 2025–2026</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#F4F6F9;--surface:#FFF;--border:#E4E7EC;--border-md:#C9CDD6;
+  --t1:#0F1623;--t2:#4A5568;--t3:#8A94A6;
+  --navy:#0F1E2E;--navy2:#1A3048;--navy3:#243d5a;
+  --blue:#2B6CB0;--blue-lt:#EBF4FF;
+  --green:#276749;--green-lt:#E6F4EE;
+  --amber:#92400E;--amber-lt:#FEF3C7;
+  --red:#9B2335;--red-lt:#FEE8EB;
+  --purple:#553C9A;--purple-lt:#EDE9FE;
+  --cb:#3182CE;--cg:#38A169;--ca:#D97706;--cr:#E53E3E;--cp:#805AD5;--ct:#0694A2;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--t1);padding:20px;min-height:100vh}
+.wrap{max-width:1280px;margin:0 auto}
+.header{background:var(--navy);border-radius:14px;padding:18px 26px;display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:12px;flex-wrap:wrap}
+.header-left{display:flex;align-items:center;gap:14px}
+.header-icon{width:40px;height:40px;background:rgba(255,255,255,.1);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;flex-shrink:0}
+.header h1{font-size:16px;font-weight:600;color:#fff}
+.header p{font-size:11px;color:#7FA4C8;margin-top:2px}
+.header-right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.badge{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:5px 12px;font-size:11px;color:#A8C4DC;font-family:'DM Mono',monospace}
+
+/* TABS */
+.tabs{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+.tab{padding:7px 16px;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--border-md);background:var(--surface);color:var(--t2);transition:all .15s;white-space:nowrap}
+.tab:hover{background:#f0f2f5}
+.tab.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+.page{display:none}
+.page.active{display:block}
+
+/* FILTER BAR */
+.filter-bar{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.filter-bar label{font-size:11px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.06em}
+.filter-bar select{font-family:'DM Sans',sans-serif;font-size:12px;padding:6px 10px;border:1px solid var(--border-md);border-radius:8px;background:var(--surface);color:var(--t1);cursor:pointer;outline:none}
+.filter-bar select:focus{border-color:var(--cb)}
+.filter-sep{width:1px;height:24px;background:var(--border);flex-shrink:0}
+.toggle-group{display:flex;gap:4px}
+.toggle-btn{padding:5px 12px;border-radius:6px;font-size:11px;font-weight:500;cursor:pointer;border:1px solid var(--border-md);background:var(--surface);color:var(--t2);transition:all .12s}
+.toggle-btn.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+
+/* KPI GRID */
+.kpi-row{display:grid;gap:12px;margin-bottom:16px}
+.kpi-row.cols-4{grid-template-columns:repeat(4,1fr)}
+.kpi-row.cols-5{grid-template-columns:repeat(5,1fr)}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;border-left:4px solid transparent;transition:transform .15s}
+.kpi:hover{transform:translateY(-2px)}
+.kpi.blue{border-left-color:var(--cb)}.kpi.blue .kv{color:var(--blue)}
+.kpi.green{border-left-color:var(--cg)}.kpi.green .kv{color:var(--green)}
+.kpi.amber{border-left-color:var(--ca)}.kpi.amber .kv{color:var(--amber)}
+.kpi.red{border-left-color:var(--cr)}.kpi.red .kv{color:var(--red)}
+.kpi.purple{border-left-color:var(--cp)}.kpi.purple .kv{color:var(--purple)}
+.kpi.teal{border-left-color:var(--ct)}.kpi.teal .kv{color:#0694A2}
+.kl{font-size:10px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.kv{font-size:18px;font-weight:600;letter-spacing:-.02em}
+.ks{font-size:10px;color:var(--t3);margin-top:4px}
+.kdelta{font-size:11px;margin-top:3px;font-weight:500}
+.kdelta.up{color:var(--cg)}.kdelta.down{color:var(--cr)}.kdelta.neutral{color:var(--t3)}
+
+/* CARDS */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:14px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px}
+.ct{font-size:11px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:14px}
+
+/* TABLE */
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:#F8F9FC;color:var(--t3);font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:.07em;padding:8px 10px;text-align:left;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:1}
+td{padding:8px 10px;border-bottom:1px solid var(--border);color:var(--t1);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#F8FAFB}
+.chip-sm{display:inline-block;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:600}
+.chip-agu{background:var(--amber-lt);color:var(--amber)}
+.chip-apr{background:var(--green-lt);color:var(--green)}
+.chip-per{background:var(--red-lt);color:var(--red)}
+.chip-nap{background:#F3F4F6;color:var(--t2)}
+
+/* MINI BAR */
+
+/* Meta & delta */
+.delta{font-size:11px;font-weight:600;margin-top:3px}
+.delta.up{color:#68D391}.delta.down{color:#FC8181}.delta.neutral{color:#A0AEC0}
+.meta-bar-wrap{margin-top:6px}
+.meta-bar-label{display:flex;justify-content:space-between;font-size:10px;color:var(--t3);margin-bottom:3px}
+.meta-bar-track{background:rgba(255,255,255,.08);border-radius:4px;height:5px;overflow:hidden}
+.meta-bar-fill{height:100%;border-radius:4px;transition:width .4s}
+.meta-tag{font-size:10px;margin-top:4px;color:var(--t3)}
+/* Modal de metas */
+#modal-metas{display:none;position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.55);align-items:center;justify-content:center}
+#modal-metas.open{display:flex}
+#modal-metas-box{background:var(--surface);border:1px solid var(--border-md);border-radius:16px;padding:28px;width:420px;max-height:80vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.meta-input-row{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border-lt)}
+.meta-input-row label{font-size:12px;font-weight:500;color:var(--t2)}
+.meta-input-row input{width:130px;font-family:'DM Mono',monospace;font-size:12px;padding:5px 8px;border:1px solid var(--border-md);border-radius:6px;background:var(--bg);color:var(--t1);text-align:right;outline:none}
+
+.mini-bar-track{background:#EDF0F5;border-radius:3px;height:8px;overflow:hidden;min-width:60px}
+.mini-bar-fill{height:8px;border-radius:3px}
+
+/* HEATMAP */
+.heatmap-grid{display:grid;gap:3px;margin-top:8px}
+.hcell{border-radius:4px;height:30px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:500;cursor:default;transition:transform .1s}
+.hcell:hover{transform:scale(1.05);z-index:2;position:relative}
+.hmap-legend{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:10px;color:var(--t3)}
+.hmap-legend-bar{display:flex;gap:2px}
+.hmap-legend-bar span{width:16px;height:10px;border-radius:2px;display:inline-block}
+
+/* SPARKLINE inline */
+canvas.spark{display:block}
+
+@media(max-width:900px){
+  .kpi-row.cols-4,.kpi-row.cols-5{grid-template-columns:repeat(2,1fr)}
+  .grid-2,.grid-3{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- EMPTY STATE OVERLAY -->
+<div id="empty-state" style="display:none;position:fixed;inset:0;z-index:9999;background:#0F1E2E;flex-direction:column;align-items:center;justify-content:center;gap:24px">
+  <div style="text-align:center">
+    <div style="font-size:56px;margin-bottom:8px">📊</div>
+    <div style="font-size:22px;font-weight:700;color:#E2E8F0;margin-bottom:8px">Indicadores Históricos de Propostas</div>
+    <div style="font-size:14px;color:#7FA4C8;max-width:380px;line-height:1.6">Nenhum dado carregado. Importe sua planilha de propostas para visualizar os indicadores.</div>
+  </div>
+  <label style="display:inline-flex;align-items:center;gap:10px;padding:14px 28px;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;background:#3182CE;color:#fff;transition:background .15s;box-shadow:0 4px 16px rgba(49,130,206,0.35)" onmouseover="this.style.background='#2B6CB0'" onmouseout="this.style.background='#3182CE'">
+    ↑ Importar planilha .xlsx
+    <input type="file" accept=".xlsx,.xls" style="display:none" onchange="handleUpload(event)">
+  </label>
+  <div id="empty-status" style="font-size:12px;color:#7FA4C8;min-height:18px"></div>
+</div>
+
+
+<div class="header">
+  <div class="header-left">
+    <div class="header-icon">📊</div>
+    <div>
+      <h1>Indicadores Históricos de Propostas</h1>
+      <p>Nenhum dado carregado — use o botão ↑ Atualizar dados</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="badge" id="badge-data">Sem dados — importe a planilha</div>
+    <label id="btn-upload" style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;background:rgba(255,255,255,0.10);border:1px solid rgba(255,255,255,0.2);color:#fff;transition:background .15s" onmouseover="this.style.background='rgba(255,255,255,0.18)'" onmouseout="this.style.background='rgba(255,255,255,0.10)'">
+      &#8593; Atualizar dados
+      <input type="file" id="file-input" accept=".xlsx,.xls" style="display:none" onchange="handleUpload(event)">
+    </label>
+    <button onclick="buildMetasModal();document.getElementById('modal-metas').classList.add('open')" style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;background:rgba(56,161,105,0.15);border:1px solid rgba(56,161,105,0.4);color:#68D391;transition:background .15s" onmouseover="this.style.background='rgba(56,161,105,0.28)'" onmouseout="this.style.background='rgba(56,161,105,0.15)'">
+      &#127919; Metas
+    </button>
+    <button id="btn-clear" onclick="clearData()" style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;background:rgba(229,62,62,0.15);border:1px solid rgba(229,62,62,0.4);color:#FC8181;transition:background .15s" onmouseover="this.style.background='rgba(229,62,62,0.28)'" onmouseout="this.style.background='rgba(229,62,62,0.15)'">
+      &#10005; Limpar dados
+    </button>
+    <div id="upload-status" style="font-size:11px;color:#7FA4C8;display:none"></div>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('visao-geral',this)">📈 Visão Geral</div>
+  <div class="tab" onclick="switchTab('mensal',this)">📅 Evolução Mensal</div>
+  <div class="tab" onclick="switchTab('vendedores',this)">👤 Por Vendedor</div>
+  <div class="tab" onclick="switchTab('heatmap',this)">🔥 Heatmap</div>
+</div>
+
+<!-- ===== VISÃO GERAL ===== -->
+<div id="page-visao-geral" class="page active">
+  <div class="kpi-row cols-5">
+    <div class="kpi blue"><div class="kl">Total de propostas</div><div class="kv">1.616</div><div class="ks">Jan/25 – Jun/26</div></div>
+    <div class="kpi blue"><div class="kl">Valor total</div><div class="kv">R$ 222,9M</div><div class="ks">Bruto acumulado</div></div>
+    <div class="kpi green"><div class="kl">Valor ajustado</div><div class="kv">R$ 128,5M</div><div class="ks">57,6% do total</div></div>
+    <div class="kpi amber"><div class="kl">Aguardando</div><div class="kv">422</div><div class="ks">26,1% das propostas</div></div>
+    <div class="kpi red"><div class="kl">Perdidas</div><div class="kv">481</div><div class="ks">29,8% das propostas</div></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="ct">Valor total por mês</div>
+      <div style="position:relative;height:230px"><canvas id="c-overview-val" role="img" aria-label="Valor total por mês"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ct">Propostas por mês</div>
+      <div style="position:relative;height:230px"><canvas id="c-overview-qtd" role="img" aria-label="Propostas por mês"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid-3">
+    <div class="card">
+      <div class="ct">Status acumulado</div>
+      <div style="position:relative;height:200px"><canvas id="c-status-doughnut" role="img" aria-label="Status acumulado"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ct">Temperatura acumulada</div>
+      <div style="position:relative;height:200px"><canvas id="c-temp-doughnut" role="img" aria-label="Temperatura acumulada"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ct">Top 5 vendedores — valor total</div>
+      <div id="top5-bars" style="padding-top:6px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MENSAL ===== -->
+<div id="page-mensal" class="page">
+  <div class="filter-bar">
+    <label>Mês</label>
+    <select id="sel-mes" onchange="updateMensal()">
+      <option value="">Todos os meses</option>
+    </select>
+    <div class="filter-sep"></div>
+    <label>Métrica principal</label>
+    <div class="toggle-group">
+      <div class="toggle-btn on" id="tog-vt" onclick="setMetric('vt',this)">Valor total</div>
+      <div class="toggle-btn" id="tog-va" onclick="setMetric('va',this)">Valor ajustado</div>
+      <div class="toggle-btn" id="tog-qt" onclick="setMetric('qt',this)">Qtd propostas</div>
+    </div>
+  </div>
+
+  <div class="kpi-row cols-5" id="mensal-kpis"></div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="ct" id="mensal-chart1-title">Valor total — evolução mensal</div>
+      <div style="position:relative;height:240px"><canvas id="c-mensal-main" role="img" aria-label="Evolução mensal principal"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ct">Composição de status por mês</div>
+      <div style="position:relative;height:240px"><canvas id="c-mensal-status" role="img" aria-label="Status por mês"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+        <div class="ct" style="margin:0">Propostas e valor por dia</div>
+        <div class="toggle-group">
+          <div class="toggle-btn on" id="day-qtd" onclick="setDayMetric('qtd',this)">Qtd</div>
+          <div class="toggle-btn" id="day-vt" onclick="setDayMetric('vt',this)">Valor total</div>
+          <div class="toggle-btn" id="day-va" onclick="setDayMetric('va',this)">Ajustado</div>
+        </div>
+      </div>
+      <div style="position:relative;height:220px"><canvas id="c-daily" role="img" aria-label="Propostas por dia do mês selecionado"></canvas></div>
+    </div>
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+        <div class="ct" style="margin:0">Propostas e valor por semana</div>
+        <div class="toggle-group">
+          <div class="toggle-btn on" id="wk-qtd" onclick="setWkMetric('qtd',this)">Qtd</div>
+          <div class="toggle-btn" id="wk-vt" onclick="setWkMetric('vt',this)">Valor total</div>
+          <div class="toggle-btn" id="wk-va" onclick="setWkMetric('va',this)">Ajustado</div>
+        </div>
+      </div>
+      <div style="position:relative;height:220px"><canvas id="c-weekly-mensal" role="img" aria-label="Propostas por semana do mês selecionado"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ct">Detalhamento mensal</div>
+    <div style="overflow-x:auto">
+      <table id="mensal-table">
+        <thead>
+          <tr>
+            <th>Mês</th>
+            <th style="text-align:right">Propostas</th>
+            <th style="text-align:right">Valor total</th>
+            <th style="text-align:right">Valor ajustado</th>
+            <th style="text-align:right">Aguardando</th>
+            <th style="text-align:right">Aprovado</th>
+            <th style="text-align:right">Perdida</th>
+            <th style="text-align:right">Não aprov.</th>
+            <th style="text-align:right">🔥 Quente</th>
+            <th style="text-align:right">🌡 Morna</th>
+            <th style="width:100px">Volume</th>
+          </tr>
+        </thead>
+        <tbody id="mensal-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ===== VENDEDORES ===== -->
+<div id="page-vendedores" class="page">
+  <div class="filter-bar">
+    <label>Vendedor</label>
+    <select id="sel-vend" onchange="updateVendedor()">
+      <option value="">Todos</option>
+    </select>
+    <div class="filter-sep"></div>
+    <label>Período</label>
+    <select id="sel-vend-mes" onchange="updateVendedor()">
+      <option value="">Todo o período</option>
+    </select>
+  </div>
+
+  <div class="kpi-row cols-4" id="vend-kpis"></div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="ct">Valor total por vendedor</div>
+      <div style="position:relative;height:260px"><canvas id="c-vend-bar" role="img" aria-label="Valor por vendedor"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ct">Evolução mensal do vendedor selecionado</div>
+      <div style="position:relative;height:260px"><canvas id="c-vend-linha" role="img" aria-label="Evolução do vendedor"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ct">Ranking de vendedores</div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Vendedor</th>
+            <th style="text-align:right">Propostas</th>
+            <th style="text-align:right">Valor total</th>
+            <th style="text-align:right">Valor ajustado</th>
+            <th style="text-align:right">Aguardando</th>
+            <th style="text-align:right">Aprovado</th>
+            <th style="text-align:right">Perdida</th>
+            <th style="width:120px">Share valor</th>
+          </tr>
+        </thead>
+        <tbody id="vend-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- CONTATOS POR VENDEDOR -->
+  <div class="card" style="margin-top:14px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <div class="ct" style="margin:0">Clientes por vendedor</div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <input id="busca-cliente" type="text" placeholder="Buscar cliente..." onkeyup="filterClientes()"
+          style="font-family:'DM Sans',sans-serif;font-size:12px;padding:6px 10px;border:1px solid var(--border-md);border-radius:8px;background:var(--surface);color:var(--t1);width:180px;outline:none">
+        <select id="filtro-status-cl" onchange="filterClientes()"
+          style="font-family:'DM Sans',sans-serif;font-size:12px;padding:6px 10px;border:1px solid var(--border-md);border-radius:8px;background:var(--surface);color:var(--t1);outline:none">
+          <option value="">Todos os status</option>
+          <option value="aguardando">Com aguardando</option>
+          <option value="aprovado">Com aprovado</option>
+          <option value="perdido">Com perdido</option>
+        </select>
+        <button class="export-btn" onclick="exportClientesCSV()">&#8595; Exportar CSV</button>
+      </div>
+    </div>
+    <div id="clientes-count" style="font-size:11px;color:var(--t3);margin-bottom:8px"></div>
+    <div style="overflow-x:auto;max-height:480px;overflow-y:auto">
+      <table style="position:relative">
+        <thead style="position:sticky;top:0;z-index:2">
+          <tr>
+            <th style="width:110px">Vendedor</th>
+            <th>Cliente</th>
+            <th style="width:120px">Localidade</th>
+            <th style="width:55px;text-align:center">Prop.</th>
+            <th style="text-align:right;width:110px">Valor total</th>
+            <th style="text-align:right;width:110px">Valor ajustado</th>
+            <th style="text-align:center;width:55px">✅ Apr.</th>
+            <th style="text-align:center;width:55px">⏳ Agu.</th>
+            <th style="text-align:center;width:55px">❌ Per.</th>
+            <th style="width:70px;text-align:center">Últ. mês</th>
+          </tr>
+        </thead>
+        <tbody id="clientes-tbody"></tbody>
+      </table>
+    </div>
+    <div id="clientes-footer" style="display:flex;justify-content:space-between;padding:10px;background:var(--navy);border-radius:10px;margin-top:10px;font-size:12px">
+      <span style="color:#A8C4DC" id="cl-footer-count"></span>
+      <span style="color:#7EE8A2;font-weight:600;font-family:'DM Mono',monospace" id="cl-footer-total"></span>
+    </div>
+  </div>
+</div>
+<div id="page-heatmap" class="page">
+  <div class="filter-bar">
+    <label>Métrica</label>
+    <div class="toggle-group">
+      <div class="toggle-btn on" id="hm-qtd" onclick="setHmMetric('qtd',this)">Qtd propostas</div>
+      <div class="toggle-btn" id="hm-vt" onclick="setHmMetric('vt',this)">Valor total</div>
+      <div class="toggle-btn" id="hm-va" onclick="setHmMetric('va',this)">Valor ajustado</div>
+      <div class="toggle-btn" id="hm-ag" onclick="setHmMetric('ag',this)">Aguardando</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:14px">
+    <div class="ct">Heatmap vendedor × mês</div>
+    <div style="overflow-x:auto">
+      <div id="heatmap-container"></div>
+    </div>
+    <div class="hmap-legend">
+      <span>Menos</span>
+      <div class="hmap-legend-bar" id="hmap-legend-bar"></div>
+      <span>Mais</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ct">Ranking mensal — top vendedor por mês</div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr><th>Mês</th><th>1º lugar</th><th>2º lugar</th><th>3º lugar</th><th>Total do mês</th></tr>
+        </thead>
+        <tbody id="ranking-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+</div><!-- /wrap -->
+
+<script>
+
+// ============================================================
+// DATA
+// ============================================================
+const MESES = [];
+const MLABELS = {};
+
+const MONTHLY = [];
+
+const VM_RAW = [];
+
+const VEND_TOTALS = [];
+const DAILY_DATA = [];
+const WEEKLY_DATA = [];
+const CONTATOS_DATA = [];
+const CONTATOS_MES = [];
+
+// ============================================================
+// HELPERS
+// ============================================================
+const gc='rgba(0,0,0,0.05)', lc='#8A94A6';
+const baseOpts = (extra={}) => ({
+  responsive:true, maintainAspectRatio:false,
+  plugins:{legend:{display:false},...(extra.plugins||{})},
+  scales:{
+    x:{grid:{color:gc},ticks:{color:lc,font:{size:10,family:"'DM Sans'"}},...(extra.sx||{})},
+    y:{grid:{color:gc},ticks:{color:lc,font:{size:10,family:"'DM Sans'"}},...(extra.sy||{})},
+    ...(extra.scales||{})
+  }
+});
+
+function fmtM(v){return v>=1e6?'R$'+(v/1e6).toFixed(1)+'M':'R$'+(v/1e3).toFixed(0)+'k'}
+function fmtFull(v){return 'R$ '+v.toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:0})}
+
+const charts = {};
+function mkChart(id,cfg){
+  if(charts[id]) charts[id].destroy();
+  charts[id]=new Chart(document.getElementById(id).getContext('2d'),cfg);
+  return charts[id];
+}
+
+const VCOLORS=['#3182CE','#E53E3E','#38A169','#D97706','#805AD5','#0694A2','#DD6B20','#E53E3E','#2B6CB0','#276749','#553C9A','#92400E'];
+function vcolor(i){return VCOLORS[i%VCOLORS.length]}
+
+// ============================================================
+// TABS
+// ============================================================
+let tabInited={};
+function switchTab(id,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('page-'+id).classList.add('active');
+  if(!tabInited[id]){tabInited[id]=true;setTimeout(()=>initTab(id),60)}
+}
+
+function initTab(id){
+  if(id==='visao-geral') initOverview();
+  if(id==='mensal') initMensal();
+  if(id==='vendedores') initVendedores();
+  if(id==='heatmap') initHeatmap();
+}
+
+// ============================================================
+// VISÃO GERAL
+// ============================================================
+function initOverview(){
+  if(!MONTHLY.length) return;
+  const labs = MESES.map(m=>MLABELS[m]);
+
+  mkChart('c-overview-val',{type:'bar',data:{labels:labs,datasets:[
+    {label:'Valor total',data:MONTHLY.map(m=>+(m.valor_total/1e6).toFixed(2)),backgroundColor:'#3182CE99',borderColor:'#3182CE',borderWidth:1,borderRadius:4,yAxisID:'y'},
+    {label:'Ajustado',data:MONTHLY.map(m=>+(m.valor_ajustado/1e6).toFixed(2)),type:'line',borderColor:'#38A169',backgroundColor:'transparent',borderWidth:2,pointRadius:3,pointBackgroundColor:'#38A169',tension:.3,yAxisID:'y'},
+  ]},options:{...baseOpts({plugins:{legend:{display:true,position:'top',labels:{font:{size:10},color:lc}}},sy:{ticks:{color:lc,font:{size:10},callback:v=>v+'M'}}})}});
+
+  mkChart('c-overview-qtd',{type:'bar',data:{labels:labs,datasets:[
+    {label:'Propostas',data:MONTHLY.map(m=>m.qtd),backgroundColor:'#D9770699',borderColor:'#D97706',borderWidth:1,borderRadius:4},
+  ]},options:{...baseOpts()}});
+
+  // Dynamic status totals
+  const agu=MONTHLY.reduce((a,m)=>a+m.aguardando,0);
+  const apr=MONTHLY.reduce((a,m)=>a+m.aprovado,0);
+  const per=MONTHLY.reduce((a,m)=>a+m.perdido,0);
+  const nap=MONTHLY.reduce((a,m)=>a+m.nao_aprov,0);
+  const pen=MONTHLY.reduce((a,m)=>a+(m.pendente||0),0);
+  mkChart('c-status-doughnut',{type:'doughnut',data:{labels:['Aguardando','Aprovado','Perdida','Não aprov.','Pendente'],datasets:[{data:[agu,apr,per,nap,pen],backgroundColor:['#D97706','#38A169','#E53E3E','#6B7280','#805AD5'],borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{size:10},color:lc,boxWidth:12}}}}});
+
+  // Dynamic temp totals
+  const qte=MONTHLY.reduce((a,m)=>a+m.quente,0);
+  const mor=MONTHLY.reduce((a,m)=>a+m.morna,0);
+  const fri=MONTHLY.reduce((a,m)=>a+(m.fria||0),0);
+  mkChart('c-temp-doughnut',{type:'doughnut',data:{labels:['Quente 🔥','Morna 🌡','Fria ❄'],datasets:[{data:[qte,mor,fri],backgroundColor:['#E53E3E','#D97706','#3182CE'],borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{size:10},color:lc,boxWidth:12}}}}});
+
+  const top5=VEND_TOTALS.slice(0,5);
+  if(!top5.length) return;
+  const maxV=top5[0].valor_total;
+  document.getElementById('top5-bars').innerHTML=top5.map((v,i)=>`
+    <div style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px">
+        <span style="font-weight:500;color:var(--t1)">${v.Vendedor}</span>
+        <span style="color:var(--t3);font-family:'DM Mono',monospace">${fmtM(v.valor_total)}</span>
+      </div>
+      <div class="mini-bar-track"><div class="mini-bar-fill" style="width:${Math.round(v.valor_total/maxV*100)}%;background:${vcolor(i)}"></div></div>
+    </div>`).join('');
+}
+
+// ============================================================
+// MENSAL
+// ============================================================
+let mensalMetric='vt';
+let mensalChart1=null, mensalChart2=null;
+
+function initMensal(){
+  const sel=document.getElementById('sel-mes');
+  while(sel.options.length > 1) sel.remove(1);
+  MESES.forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=MLABELS[m];sel.appendChild(o)});
+  updateMensal();
+}
+
+function setMetric(m,el){
+  mensalMetric=m;
+  document.querySelectorAll('.toggle-btn[id^=tog-]').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+  updateMensal();
+}
+
+function updateMensal(){
+  const sel=document.getElementById('sel-mes').value;
+  const data=sel?MONTHLY.filter(m=>m.mes_key===sel):MONTHLY;
+  const labs=data.map(m=>MLABELS[m.mes_key]);
+
+  // KPIs
+  const totQtd=data.reduce((a,m)=>a+m.qtd,0);
+  const totVT=data.reduce((a,m)=>a+m.valor_total,0);
+  const totVA=data.reduce((a,m)=>a+m.valor_ajustado,0);
+  const totAg=data.reduce((a,m)=>a+m.aguardando,0);
+  const totAp=data.reduce((a,m)=>a+m.aprovado,0);
+  // Delta vs previous month (only when a specific month is selected)
+  let prevM = null;
+  if(sel){
+    const idx = MESES.indexOf(sel);
+    if(idx > 0) prevM = MONTHLY.find(m=>m.mes_key===MESES[idx-1]);
+  }
+  const meta = sel ? METAS[sel] : null;
+  document.getElementById('mensal-kpis').innerHTML=`
+    <div class="kpi blue">
+      <div class="kl">Propostas</div><div class="kv">${totQtd.toLocaleString('pt-BR')}</div>
+      <div class="ks">${sel?MLABELS[sel]:'Período completo'}</div>
+      ${sel&&prevM?deltaHtml(totQtd,prevM.qtd,false):''}
+    </div>
+    <div class="kpi blue">
+      <div class="kl">Valor total</div><div class="kv">${fmtM(totVT)}</div>
+      <div class="ks">&nbsp;</div>
+      ${sel&&prevM?deltaHtml(totVT,prevM.valor_total,true):''}
+    </div>
+    <div class="kpi green">
+      <div class="kl">Valor ajustado</div><div class="kv">${fmtM(totVA)}</div>
+      <div class="ks">${totVT>0?Math.round(totVA/totVT*100)+'% do total':'—'}</div>
+      ${sel&&prevM?deltaHtml(totVA,prevM.valor_ajustado,true):''}
+    </div>
+    <div class="kpi amber">
+      <div class="kl">Aguardando</div><div class="kv">${totAg}</div>
+      <div class="ks">${totQtd>0?Math.round(totAg/totQtd*100)+'% das propostas':'—'}</div>
+      ${sel&&prevM?deltaHtml(totAg,prevM.aguardando,false):''}
+    </div>
+    <div class="kpi green">
+      <div class="kl">Aprovado</div><div class="kv">${totAp}</div>
+      <div class="ks">${totQtd>0?Math.round(totAp/totQtd*100)+'% das propostas':'—'}</div>
+      ${sel&&prevM?deltaHtml(totAp,prevM.aprovado,false):''}
+      ${meta?metaBarHtml(totAp,meta):''}
+    </div>`;
+
+  // Chart 1
+  const metricKey={vt:'valor_total',va:'valor_ajustado',qt:'qtd'}[mensalMetric];
+  const metricLabel={vt:'Valor total (R$ Mi)',va:'Valor ajustado (R$ Mi)',qt:'Nº de propostas'}[mensalMetric];
+  const isVal=mensalMetric!=='qt';
+  const vals=data.map(m=>isVal?+(m[metricKey]/1e6).toFixed(2):m[metricKey]);
+  document.getElementById('mensal-chart1-title').textContent=metricLabel+' — evolução mensal';
+  if(mensalChart1) mensalChart1.destroy();
+  mensalChart1=mkChart('c-mensal-main',{type:'bar',data:{labels:labs,datasets:[{data:vals,backgroundColor:'#3182CE99',borderColor:'#3182CE',borderWidth:1,borderRadius:4}]},options:{...baseOpts({sy:{ticks:{color:lc,font:{size:10},callback:v=>isVal?v+'M':v}}})}});
+
+  // Chart 2 - status stacked
+  if(mensalChart2) mensalChart2.destroy();
+  mensalChart2=mkChart('c-mensal-status',{type:'bar',data:{labels:labs,datasets:[
+    {label:'Aguardando',data:data.map(m=>m.aguardando),backgroundColor:'#D97706BB',stack:'s'},
+    {label:'Aprovado',data:data.map(m=>m.aprovado),backgroundColor:'#38A169BB',stack:'s'},
+    {label:'Perdida',data:data.map(m=>m.perdido),backgroundColor:'#E53E3EBB',stack:'s'},
+    {label:'Não aprov.',data:data.map(m=>m.nao_aprov),backgroundColor:'#6B7280BB',stack:'s'},
+  ]},options:{...baseOpts({plugins:{legend:{display:true,position:'top',labels:{font:{size:10},color:lc,boxWidth:12}}},sx:{stacked:true},sy:{stacked:true}})}});
+
+  // Table
+  const maxVt=Math.max(...data.map(m=>m.valor_total),1);
+  document.getElementById('mensal-tbody').innerHTML=data.map(m=>`
+    <tr>
+      <td style="font-weight:500">${MLABELS[m.mes_key]}</td>
+      <td style="text-align:right">${m.qtd}</td>
+      <td style="text-align:right;font-family:'DM Mono',monospace">${fmtM(m.valor_total)}</td>
+      <td style="text-align:right;font-family:'DM Mono',monospace;color:var(--green)">${fmtM(m.valor_ajustado)}</td>
+      <td style="text-align:right"><span class="chip-sm chip-agu">${m.aguardando}</span></td>
+      <td style="text-align:right"><span class="chip-sm chip-apr">${m.aprovado}</span></td>
+      <td style="text-align:right"><span class="chip-sm chip-per">${m.perdido}</span></td>
+      <td style="text-align:right"><span class="chip-sm chip-nap">${m.nao_aprov}</span></td>
+      <td style="text-align:right">${m.quente}</td>
+      <td style="text-align:right">${m.morna}</td>
+      <td><div class="mini-bar-track"><div class="mini-bar-fill" style="width:${Math.round(m.valor_total/maxVt*100)}%;background:#3182CE"></div></div></td>
+    </tr>`).join('');
+
+  // Daily & weekly charts — update with same month filter
+  buildDailyChart();
+  buildWeeklyChart();
+}
+
+// ============================================================
+// VENDEDORES
+// ============================================================
+let vchart1=null, vchart2=null;
+
+function initVendedores(){
+  const sv=document.getElementById('sel-vend');
+  const sm=document.getElementById('sel-vend-mes');
+  while(sv.options.length > 1) sv.remove(1);
+  while(sm.options.length > 1) sm.remove(1);
+  VEND_TOTALS.forEach(v=>{const o=document.createElement('option');o.value=v.Vendedor;o.textContent=v.Vendedor;sv.appendChild(o)});
+  MESES.forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=MLABELS[m];sm.appendChild(o)});
+  updateVendedor();
+}
+
+function updateVendedor(){
+  const sv=document.getElementById('sel-vend').value;
+  const sm=document.getElementById('sel-vend-mes').value;
+
+  let vmData=VM_RAW;
+  if(sv) vmData=vmData.filter(r=>r.Vendedor===sv);
+  if(sm) vmData=vmData.filter(r=>r.mes_key===sm);
+
+  // Aggregate by vendedor
+  const byV={};
+  vmData.forEach(r=>{
+    if(!byV[r.Vendedor]) byV[r.Vendedor]={Vendedor:r.Vendedor,qtd:0,valor_total:0,valor_ajustado:0,aguardando:0,aprovado:0,perdido:0};
+    const v=byV[r.Vendedor];
+    v.qtd+=r.qtd; v.valor_total+=r.valor_total; v.valor_ajustado+=r.valor_ajustado;
+    v.aguardando+=r.aguardando; v.aprovado+=r.aprovado; v.perdido+=r.perdido;
+  });
+  const vArr=Object.values(byV).sort((a,b)=>b.valor_total-a.valor_total);
+
+  const totVT=vArr.reduce((a,v)=>a+v.valor_total,0);
+  const totVA=vArr.reduce((a,v)=>a+v.valor_ajustado,0);
+  const totQtd=vArr.reduce((a,v)=>a+v.qtd,0);
+  const totAg=vArr.reduce((a,v)=>a+v.aguardando,0);
+
+  document.getElementById('vend-kpis').innerHTML=`
+    <div class="kpi blue"><div class="kl">Vendedores ativos</div><div class="kv">${vArr.length}</div><div class="ks">no período</div></div>
+    <div class="kpi blue"><div class="kl">Propostas</div><div class="kv">${totQtd}</div><div class="ks">&nbsp;</div></div>
+    <div class="kpi green"><div class="kl">Valor total</div><div class="kv">${fmtM(totVT)}</div><div class="ks">&nbsp;</div></div>
+    <div class="kpi amber"><div class="kl">Aguardando</div><div class="kv">${totAg}</div><div class="ks">${totQtd>0?Math.round(totAg/totQtd*100)+'%':'—'}</div></div>`;
+
+  // Bar chart
+  const top=vArr.slice(0,12);
+  if(vchart1) vchart1.destroy();
+  vchart1=mkChart('c-vend-bar',{type:'bar',data:{labels:top.map(v=>v.Vendedor),datasets:[
+    {label:'Valor total',data:top.map(v=>+(v.valor_total/1e6).toFixed(2)),backgroundColor:top.map((_,i)=>vcolor(i)+'BB'),borderColor:top.map((_,i)=>vcolor(i)),borderWidth:1,borderRadius:4,yAxisID:'y'},
+  ]},options:{...baseOpts({sx:{ticks:{color:lc,font:{size:10},maxRotation:45,autoSkip:false}},sy:{ticks:{color:lc,font:{size:10},callback:v=>v+'M'}}})}});
+
+  // Line chart — evolução do vendedor selecionado por mês
+  if(vchart2) vchart2.destroy();
+  const labs=MESES.map(m=>MLABELS[m]);
+  let datasets;
+  if(sv){
+    const mesVals=MESES.map(m=>{
+      const r=VM_RAW.find(x=>x.mes_key===m&&x.Vendedor===sv);
+      return r?+(r.valor_total/1e6).toFixed(2):0;
+    });
+    datasets=[{label:sv,data:mesVals,borderColor:'#3182CE',backgroundColor:'#3182CE22',fill:true,tension:.3,pointRadius:4,pointBackgroundColor:'#3182CE'}];
+  } else {
+    // Top 4 vendedores
+    const top4=VEND_TOTALS.slice(0,4);
+    datasets=top4.map((v,i)=>({
+      label:v.Vendedor,
+      data:MESES.map(m=>{const r=VM_RAW.find(x=>x.mes_key===m&&x.Vendedor===v.Vendedor);return r?+(r.valor_total/1e6).toFixed(2):0}),
+      borderColor:vcolor(i),backgroundColor:'transparent',tension:.3,pointRadius:3,pointBackgroundColor:vcolor(i),borderWidth:2,
+    }));
+  }
+  vchart2=mkChart('c-vend-linha',{type:'line',data:{labels:labs,datasets},options:{...baseOpts({plugins:{legend:{display:true,position:'top',labels:{font:{size:10},color:lc,boxWidth:12}}},sy:{ticks:{color:lc,font:{size:10},callback:v=>v+'M'}}})}});
+
+  // Clientes table
+  buildClientesTable(sv, sm);
+
+  // Ranking table
+  const maxVTr=vArr[0]?.valor_total||1;
+  document.getElementById('vend-tbody').innerHTML=vArr.map((v,i)=>`
+    <tr>
+      <td style="font-weight:600;color:var(--t3)">${i+1}</td>
+      <td style="font-weight:500">${v.Vendedor}</td>
+      <td style="text-align:right">${v.qtd}</td>
+      <td style="text-align:right;font-family:'DM Mono',monospace">${fmtM(v.valor_total)}</td>
+      <td style="text-align:right;font-family:'DM Mono',monospace;color:var(--green)">${fmtM(v.valor_ajustado)}</td>
+      <td style="text-align:right"><span class="chip-sm chip-agu">${v.aguardando}</span></td>
+      <td style="text-align:right"><span class="chip-sm chip-apr">${v.aprovado}</span></td>
+      <td style="text-align:right"><span class="chip-sm chip-per">${v.perdido}</span></td>
+      <td><div class="mini-bar-track"><div class="mini-bar-fill" style="width:${Math.round(v.valor_total/maxVTr*100)}%;background:${vcolor(i)}"></div></div></td>
+    </tr>`).join('');
+}
+
+// ============================================================
+// HEATMAP
+// ============================================================
+let hmMetric='qtd';
+
+function setHmMetric(m,el){
+  hmMetric=m;
+  document.querySelectorAll('.toggle-btn[id^=hm-]').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+  renderHeatmap();
+}
+
+function initHeatmap(){renderHeatmap();renderRanking()}
+
+function getHmVal(row){
+  return {qtd:'qtd',vt:'valor_total',va:'valor_ajustado',ag:'aguardando'}[hmMetric];
+}
+
+function renderHeatmap(){
+  const key=getHmVal();
+  const vends=[...new Set(VM_RAW.map(r=>r.Vendedor))].sort();
+  const allVals=VM_RAW.map(r=>r[key]);
+  const maxVal=Math.max(...allVals,1);
+
+  function hmColor(v){
+    const t=v/maxVal;
+    const r=Math.round(235-t*(235-14));
+    const g=Math.round(248-t*(248-100));
+    const b=Math.round(255-t*(255-20));
+    return `rgb(${r},${g},${b})`;
+  }
+
+  const hmlabels=['Vendedor',...MESES.map(m=>MLABELS[m])];
+  const colW=Math.max(54, Math.floor(860/MESES.length));
+
+  let html=`<div style="display:grid;grid-template-columns:120px ${MESES.map(()=>colW+'px').join(' ')};gap:3px;min-width:${120+MESES.length*(colW+3)}px">`;
+  // header
+  html+=`<div style="font-size:10px;font-weight:600;color:var(--t3);padding:4px 0">Vendedor</div>`;
+  MESES.forEach(m=>html+=`<div style="font-size:9px;color:var(--t3);text-align:center;padding:4px 2px;font-weight:500">${MLABELS[m]}</div>`);
+
+  vends.forEach(v=>{
+    html+=`<div style="font-size:11px;font-weight:500;color:var(--t1);display:flex;align-items:center;padding:2px 0">${v}</div>`;
+    MESES.forEach(m=>{
+      const row=VM_RAW.find(r=>r.Vendedor===v&&r.mes_key===m);
+      const val=row?row[key]:0;
+      const bg=val>0?hmColor(val):'#F4F6F9';
+      const tc=val/maxVal>0.5?'#fff':val>0?'#1E2A3A':'#ccc';
+      const isCount = hmMetric==='qtd'||hmMetric==='ag';
+      const disp=isCount?val:val>0?fmtM(val):'—';
+      html+=`<div class="hcell" style="background:${bg};color:${tc}" title="${v} · ${MLABELS[m]}: ${disp}">${disp||'—'}</div>`;
+    });
+  });
+  html+='</div>';
+  document.getElementById('heatmap-container').innerHTML=html;
+
+  // legend
+  const steps=7;
+  document.getElementById('hmap-legend-bar').innerHTML=Array.from({length:steps},(_,i)=>{
+    const t=i/(steps-1);
+    const r=Math.round(235-t*(235-14));
+    const g=Math.round(248-t*(248-100));
+    const b=Math.round(255-t*(255-20));
+    return `<span style="background:rgb(${r},${g},${b})"></span>`;
+  }).join('');
+}
+
+function renderRanking(){
+  document.getElementById('ranking-tbody').innerHTML=MESES.map(m=>{
+    const rows=VM_RAW.filter(r=>r.mes_key===m).sort((a,b)=>b.valor_total-a.valor_total);
+    const tot=rows.reduce((a,r)=>a+r.valor_total,0);
+    const top3=rows.slice(0,3);
+    const medals=['🥇','🥈','🥉'];
+    return `<tr>
+      <td style="font-weight:500">${MLABELS[m]}</td>
+      ${top3.map((r,i)=>`<td>${medals[i]} <strong>${r.Vendedor}</strong> <span style="color:var(--t3);font-size:10px">${fmtM(r.valor_total)}</span></td>`).join('')}
+      ${top3.length<3?'<td>—</td>'.repeat(3-top3.length):''}
+      <td style="font-family:'DM Mono',monospace;font-size:11px">${fmtM(tot)}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ============================================================
+// UPLOAD & PROCESS XLSX
+// ============================================================
+function setStatus(msg, color){
+  const el = document.getElementById('upload-status');
+  if(el){ el.textContent = msg; el.style.color = color || '#7FA4C8'; el.style.display = msg ? 'block' : 'none'; }
+  const es = document.getElementById('empty-status');
+  if(es && document.getElementById('empty-state').style.display !== 'none'){
+    es.textContent = msg;
+    es.style.color = color || '#7FA4C8';
+  }
+}
+
+function handleUpload(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  setStatus('Lendo arquivo...', '#A8C4DC');
+
+  const reader = new FileReader();
+  reader.onload = function(e){
+    try {
+      setStatus('Processando dados...', '#A8C4DC');
+      const wb = XLSX.read(e.target.result, {type:'array', cellDates:true});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, {defval:''});
+
+      if(!rows.length){ setStatus('Planilha vazia ou formato inválido.','#E53E3E'); return; }
+
+      // Detect columns (flexible header names)
+      const sample = rows[0];
+      const keys = Object.keys(sample);
+      const col = (candidates) => keys.find(k => candidates.some(c => k.toLowerCase().includes(c.toLowerCase()))) || '';
+      const cData  = col(['data','date']);
+      const cVend  = col(['vendedor','vendor','seller']);
+      const cCont  = col(['contato','contact','cliente','client']);
+      const cLoc   = col(['localidade','cidade','city','local']);
+      const cVT    = col(['valor total','total value','valor_total']);
+      const cVA    = col(['valor ajustado','adjusted','valor_ajustado']);
+      const cStat  = col(['status']);
+      const cTemp  = col(['temperatura','temperature','temp']);
+
+      if(!cData || !cVend || !cVT){
+        setStatus('Colunas obrigatórias não encontradas (Data, Vendedor, Valor total).','#E53E3E');
+        return;
+      }
+
+      // Parse rows
+      const parsed = [];
+      rows.forEach(r => {
+        let dt = r[cData];
+        if(!dt) return;
+        if(typeof dt === 'string') dt = new Date(dt);
+        else if(typeof dt === 'number') dt = new Date(Math.round((dt-25569)*86400*1000));
+        if(isNaN(dt)) return;
+
+
+
+        const mesKey = dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0');
+        const vend   = (r[cVend]||'SEM VENDEDOR').toString().trim();
+        const cont   = (r[cCont]||'').toString().trim();
+        const loc    = (r[cLoc]||'').toString().trim();
+        const vt     = parseFloat(r[cVT])||0;
+        const va     = parseFloat(r[cVA])||0;
+        const stat   = (r[cStat]||'').toString().trim();
+        const temp   = (r[cTemp]||'').toString().trim().toUpperCase();
+        parsed.push({mesKey, vend, cont, loc, vt, va, stat, temp, dt});
+      });
+
+      if(!parsed.length){ setStatus('Nenhuma linha válida encontrada.','#E53E3E'); return; }
+
+      // Re-aggregate MONTHLY
+      const mMap = {};
+      parsed.forEach(r => {
+        if(!mMap[r.mesKey]) mMap[r.mesKey] = {mes_key:r.mesKey,qtd:0,valor_total:0,valor_ajustado:0,aguardando:0,aprovado:0,perdido:0,nao_aprov:0,pendente:0,quente:0,morna:0,fria:0};
+        const m = mMap[r.mesKey];
+        m.qtd++; m.valor_total+=r.vt; m.valor_ajustado+=r.va;
+        if(r.stat==='Aguardando') m.aguardando++;
+        if(r.stat==='Aprovado') m.aprovado++;
+        if(r.stat==='Perdida'||r.stat==='PERDIDA') m.perdido++;
+        if(r.stat==='Não aprovado') m.nao_aprov++;
+        if(r.stat==='Pendente') m.pendente++;
+        if(r.temp==='QUENTE') m.quente++;
+        if(r.temp==='MORNA') m.morna++;
+        if(r.temp==='FRIA') m.fria++;
+      });
+
+      // Re-aggregate VM_RAW (vendedor x mes)
+      const vmMap = {};
+      parsed.forEach(r => {
+        const k = r.mesKey+'|'+r.vend;
+        if(!vmMap[k]) vmMap[k] = {mes_key:r.mesKey,Vendedor:r.vend,qtd:0,valor_total:0,valor_ajustado:0,aguardando:0,aprovado:0,perdido:0};
+        const v = vmMap[k];
+        v.qtd++; v.valor_total+=r.vt; v.valor_ajustado+=r.va;
+        if(r.stat==='Aguardando') v.aguardando++;
+        if(r.stat==='Aprovado') v.aprovado++;
+        if(r.stat==='Perdida'||r.stat==='PERDIDA') v.perdido++;
+      });
+
+      // Re-aggregate VEND_TOTALS
+      const vTotMap = {};
+      parsed.forEach(r => {
+        if(!vTotMap[r.vend]) vTotMap[r.vend] = {Vendedor:r.vend,qtd:0,valor_total:0,valor_ajustado:0,aguardando:0,aprovado:0,perdido:0};
+        const v = vTotMap[r.vend];
+        v.qtd++; v.valor_total+=r.vt; v.valor_ajustado+=r.va;
+        if(r.stat==='Aguardando') v.aguardando++;
+        if(r.stat==='Aprovado') v.aprovado++;
+        if(r.stat==='Perdida'||r.stat==='PERDIDA') v.perdido++;
+      });
+
+      // Re-aggregate CONTATOS_DATA (all time)
+      const cdMap = {};
+      parsed.forEach(r => {
+        const k = r.vend+'||'+r.cont+'||'+r.loc;
+        if(!cdMap[k]) cdMap[k] = {v:r.vend,cl:r.cont,loc:r.loc,n:0,vt:0,va:0,apr:0,agu:0,per:0,um:r.mesKey};
+        const c = cdMap[k];
+        c.n++; c.vt+=r.vt; c.va+=r.va;
+        if(r.stat==='Aprovado') c.apr++;
+        if(r.stat==='Aguardando') c.agu++;
+        if(r.stat==='Perdida'||r.stat==='PERDIDA') c.per++;
+        if(r.mesKey > c.um) c.um = r.mesKey;
+      });
+
+      // Re-aggregate CONTATOS_MES
+      const cmMap = {};
+      parsed.forEach(r => {
+        const k = r.mesKey+'||'+r.vend+'||'+r.cont+'||'+r.loc;
+        if(!cmMap[k]) cmMap[k] = {m:r.mesKey,v:r.vend,cl:r.cont,loc:r.loc,n:0,vt:0,va:0,apr:0,agu:0,per:0};
+        const c = cmMap[k];
+        c.n++; c.vt+=r.vt; c.va+=r.va;
+        if(r.stat==='Aprovado') c.apr++;
+        if(r.stat==='Aguardando') c.agu++;
+        if(r.stat==='Perdida'||r.stat==='PERDIDA') c.per++;
+      });
+
+      // Re-aggregate DAILY_DATA
+      const dayMap = {};
+      parsed.forEach(r => {
+        const dKey = r.dt.getFullYear()+'-'+String(r.dt.getMonth()+1).padStart(2,'0')+'-'+String(r.dt.getDate()).padStart(2,'0');
+        const k = r.mesKey+'||'+dKey;
+        if(!dayMap[k]) dayMap[k] = {mes_key:r.mesKey, dia_key:dKey, qtd:0, valor_total:0, valor_ajustado:0, dia_num:r.dt.getDate(), weekday:r.dt.getDay()===0?6:r.dt.getDay()-1};
+        dayMap[k].qtd++; dayMap[k].valor_total+=r.vt; dayMap[k].valor_ajustado+=r.va;
+      });
+
+      // Re-aggregate WEEKLY_DATA
+      function getISOWeek(d){
+        const tmp = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+        const day = tmp.getUTCDay() || 7;
+        tmp.setUTCDate(tmp.getUTCDate() + 4 - day);
+        const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(),0,1));
+        return {year: tmp.getUTCFullYear(), week: Math.ceil((((tmp-yearStart)/86400000)+1)/7)};
+      }
+      const wkMap = {};
+      parsed.forEach(r => {
+        const iso = getISOWeek(r.dt);
+        const semLabel = iso.year+'-W'+String(iso.week).padStart(2,'0');
+        const k = r.mesKey+'||'+semLabel;
+        if(!wkMap[k]) wkMap[k] = {mes_key:r.mesKey, sem_label:semLabel, qtd:0, valor_total:0, valor_ajustado:0};
+        wkMap[k].qtd++; wkMap[k].valor_total+=r.vt; wkMap[k].valor_ajustado+=r.va;
+      });
+
+      // Update global arrays
+      const allMeses = [...new Set(parsed.map(r=>r.mesKey))].sort();
+
+      // Update MESES & MLABELS
+      MESES.length = 0;
+      allMeses.forEach(m => MESES.push(m));
+      allMeses.forEach(m => {
+        const [y,mo] = m.split('-');
+        const d = new Date(+y, +mo-1, 1);
+        MLABELS[m] = d.toLocaleString('pt-BR',{month:'short'}).replace('.','').toUpperCase()+'/'+String(y).slice(2);
+      });
+
+      // Update MONTHLY
+      MONTHLY.length = 0;
+      allMeses.forEach(m => MONTHLY.push(mMap[m]));
+
+      // Update VM_RAW
+      VM_RAW.length = 0;
+      Object.values(vmMap).sort((a,b)=>a.mes_key.localeCompare(b.mes_key)||a.Vendedor.localeCompare(b.Vendedor)).forEach(v=>VM_RAW.push(v));
+
+      // Update VEND_TOTALS
+      VEND_TOTALS.length = 0;
+      Object.values(vTotMap).sort((a,b)=>b.valor_total-a.valor_total).forEach(v=>VEND_TOTALS.push(v));
+
+      // Update CONTATOS_DATA
+      CONTATOS_DATA.length = 0;
+      Object.values(cdMap).sort((a,b)=>b.vt-a.vt).forEach(c=>CONTATOS_DATA.push(c));
+
+      // Update CONTATOS_MES
+      CONTATOS_MES.length = 0;
+      Object.values(cmMap).sort((a,b)=>a.m.localeCompare(b.m)||a.v.localeCompare(b.v)||b.vt-a.vt).forEach(c=>CONTATOS_MES.push(c));
+
+      // Update DAILY_DATA
+      DAILY_DATA.length = 0;
+      Object.values(dayMap).sort((a,b)=>a.dia_key.localeCompare(b.dia_key)).forEach(d=>DAILY_DATA.push(d));
+
+      // Update WEEKLY_DATA
+      WEEKLY_DATA.length = 0;
+      Object.values(wkMap).sort((a,b)=>a.sem_label.localeCompare(b.sem_label)).forEach(w=>WEEKLY_DATA.push(w));
+
+      // Recalculate overview KPIs
+      const totVT  = parsed.reduce((s,r)=>s+r.vt,0);
+      const totVA  = parsed.reduce((s,r)=>s+r.va,0);
+      const totAgu = parsed.filter(r=>r.stat==='Aguardando').length;
+      const totPer = parsed.filter(r=>r.stat==='Perdida'||r.stat==='PERDIDA').length;
+
+      // Update header info
+      const minD = new Date(Math.min(...parsed.map(r=>r.dt)));
+      const maxD = new Date(Math.max(...parsed.map(r=>r.dt)));
+      const fmt2 = (d) => d.toLocaleString('pt-BR',{month:'short',year:'2-digit'}).toUpperCase();
+      document.querySelector('.header p').textContent = fmt2(minD)+' – '+fmt2(maxD)+' · '+parsed.length.toLocaleString('pt-BR')+' registros · '+VEND_TOTALS.length+' vendedores';
+      document.getElementById('badge-data').textContent = 'Atualizado '+maxD.toLocaleDateString('pt-BR');
+
+      // Reset tab init flags and refresh current tab
+      Object.keys(tabInited).forEach(k => tabInited[k] = false);
+      tabInited['visao-geral'] = true;
+      initOverview();
+
+      // Refresh mensal select options
+      const selMes = document.getElementById('sel-mes');
+      while(selMes.options.length > 1) selMes.remove(1);
+      MESES.forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=MLABELS[m];selMes.appendChild(o)});
+
+      // Refresh vendedor selects
+      ['sel-vend','sel-vend-mes'].forEach(id=>{
+        const s = document.getElementById(id);
+        if(!s) return;
+        while(s.options.length > 1) s.remove(1);
+        if(id==='sel-vend') VEND_TOTALS.forEach(v=>{const o=document.createElement('option');o.value=v.Vendedor;o.textContent=v.Vendedor;s.appendChild(o)});
+        else MESES.forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=MLABELS[m];s.appendChild(o)});
+      });
+
+      // Hide empty state, show dashboard
+      hideEmptyState();
+      setStatus('✓ '+parsed.length.toLocaleString('pt-BR')+' registros carregados', '#7EE8A2');
+      const es = document.getElementById('empty-status');
+      if(es) es.textContent = '';
+
+      setTimeout(()=>setStatus(''), 4000);
+
+      // Reset file input
+      document.getElementById('file-input').value = '';
+
+    } catch(err) {
+      setStatus('Erro ao processar: '+err.message, '#E53E3E');
+      const es2 = document.getElementById('empty-status');
+      if(es2) es2.textContent = 'Erro: '+err.message;
+      console.error(err);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// INIT
+function showEmptyState(){
+  var es = document.getElementById('empty-state');
+  es.style.display = 'flex';
+}
+function hideEmptyState(){
+  var es = document.getElementById('empty-state');
+  es.style.display = 'none';
+}
+
+function clearData(){
+  if(!confirm('Limpar todos os dados do dashboard? Você precisará importar a planilha novamente.')) return;
+
+  // Clear all global arrays
+  MESES.length = 0; MONTHLY.length = 0; VM_RAW.length = 0;
+  VEND_TOTALS.length = 0; DAILY_DATA.length = 0; WEEKLY_DATA.length = 0;
+  CONTATOS_DATA.length = 0; CONTATOS_MES.length = 0;
+  Object.keys(MLABELS).forEach(k => delete MLABELS[k]);
+
+  // Reset tab init flags
+  Object.keys(tabInited).forEach(k => tabInited[k] = false);
+
+  // Reset selects
+  ['sel-mes','sel-vend','sel-vend-mes'].forEach(id => {
+    const s = document.getElementById(id);
+    if(s) while(s.options.length > 1) s.remove(1);
+  });
+
+  // Reset file input
+  const fi = document.getElementById('file-input');
+  if(fi) fi.value = '';
+
+  // Reset badge
+  document.getElementById('badge-data').textContent = 'Sem dados — importe a planilha';
+
+  // Show empty state
+  showEmptyState();
+}
+function initApp(){
+  loadMetas();
+  // Wire modal backdrop close
+  var _mm=document.getElementById('modal-metas');
+  if(_mm&&!_mm._wired){_mm._wired=true;_mm.addEventListener('click',function(e){if(e.target===this)this.classList.remove('open');});}
+  if(!MONTHLY || !MONTHLY.length){
+    showEmptyState();
+  } else {
+    hideEmptyState();
+    initOverview();
+    tabInited['visao-geral'] = true;
+  }
+}
+
+// ============================================================
+// DAILY & WEEKLY DATA
+// ============================================================
+
+
+const WD_NAMES = ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+let dayMetric='qtd', wkMetric='qtd';
+
+function setDayMetric(m,el){
+  dayMetric=m;
+  document.querySelectorAll('.toggle-btn[id^=day-]').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+  buildDailyChart();
+}
+function setWkMetric(m,el){
+  wkMetric=m;
+  document.querySelectorAll('.toggle-btn[id^=wk-]').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+  buildWeeklyChart();
+}
+
+function buildDailyChart(){
+  const mes = document.getElementById('sel-mes').value;
+  const rows = mes ? DAILY_DATA.filter(r=>r.mes_key===mes) : DAILY_DATA;
+  const isVal = dayMetric!=='qtd';
+  const key = {qtd:'qtd',vt:'valor_total',va:'valor_ajustado'}[dayMetric];
+  const wdColors=['#3182CE','#38A169','#D97706','#805AD5','#E53E3E','#0694A2','#DD6B20'];
+  mkChart('c-daily',{
+    type:'bar',
+    data:{
+      labels: rows.map(r=>r.dia_key.slice(8)+(mes?'':'/'+r.mes_key.slice(2,4))),
+      datasets:[{
+        data: rows.map(r=>isVal?+(r[key]/1e6).toFixed(3):r[key]),
+        backgroundColor: rows.map(r=>wdColors[r.weekday]+'CC'),
+        borderColor: rows.map(r=>wdColors[r.weekday]),
+        borderWidth:1, borderRadius:3,
+      }]
+    },
+    options:{...baseOpts({
+      sx:{ticks:{color:lc,font:{size:9},maxRotation:45,autoSkip:true,maxTicksLimit:20}},
+      sy:{ticks:{color:lc,font:{size:10},callback:v=>isVal?v+'M':v}},
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{
+          title:ctx=>{const r=rows[ctx[0].dataIndex];return r.dia_key+' ('+WD_NAMES[r.weekday]+')'},
+          label:ctx=>isVal?'R$ '+(ctx.parsed.y*1e6).toLocaleString('pt-BR',{maximumFractionDigits:0}):ctx.parsed.y+' propostas'
+        }}
+      }
+    })}
+  });
+}
+
+function buildWeeklyChart(){
+  const mes = document.getElementById('sel-mes').value;
+  const rows = mes ? WEEKLY_DATA.filter(r=>r.mes_key===mes) : WEEKLY_DATA;
+  const isVal = wkMetric!=='qtd';
+  const key = {qtd:'qtd',vt:'valor_total',va:'valor_ajustado'}[wkMetric];
+  mkChart('c-weekly-mensal',{
+    type:'bar',
+    data:{
+      labels: rows.map(r=>r.sem_label.replace('-W','·W')+(mes?'':' ('+MLABELS[r.mes_key]+')')),
+      datasets:[{
+        data: rows.map(r=>isVal?+(r[key]/1e6).toFixed(3):r[key]),
+        backgroundColor:'#805AD5CC', borderColor:'#805AD5', borderWidth:1, borderRadius:4,
+      }]
+    },
+    options:{...baseOpts({
+      sx:{ticks:{color:lc,font:{size:9},maxRotation:45,autoSkip:true,maxTicksLimit:16}},
+      sy:{ticks:{color:lc,font:{size:10},callback:v=>isVal?v+'M':v}},
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{
+          title:ctx=>rows[ctx[0].dataIndex].sem_label,
+          label:ctx=>isVal?'R$ '+(ctx.parsed.y*1e6).toLocaleString('pt-BR',{maximumFractionDigits:0}):ctx.parsed.y+' propostas'
+        }}
+      }
+    })}
+  });
+}
+
+// ============================================================
+// CONTATOS POR VENDEDOR
+// ============================================================
+
+let _clFiltered = [];
+
+function buildClientesTable(vendedorFilter, mesFilter){
+  let rows;
+  if(mesFilter){
+    // Use monthly breakdown — exact clients per month
+    rows = CONTATOS_MES.filter(r => r.m === mesFilter);
+    if(vendedorFilter) rows = rows.filter(r => r.v === vendedorFilter);
+  } else {
+    // Use full aggregate across all months
+    rows = CONTATOS_DATA;
+    if(vendedorFilter) rows = rows.filter(r => r.v === vendedorFilter);
+  }
+  _clFiltered = rows;
+  renderClientesTable(rows);
+}
+
+function filterClientes(){
+  const busca = document.getElementById('busca-cliente').value.toLowerCase();
+  const st = document.getElementById('filtro-status-cl').value;
+  const sv = document.getElementById('sel-vend').value;
+  const sm = document.getElementById('sel-vend-mes').value;
+  // Re-apply base filters (vendedor + mes)
+  let rows;
+  if(sm){
+    rows = CONTATOS_MES.filter(r => r.m === sm);
+    if(sv) rows = rows.filter(r => r.v === sv);
+  } else {
+    rows = sv ? CONTATOS_DATA.filter(r => r.v === sv) : CONTATOS_DATA;
+  }
+  if(busca) rows = rows.filter(r=>r.cl.toLowerCase().includes(busca)||r.loc.toLowerCase().includes(busca));
+  if(st==='aguardando') rows = rows.filter(r=>r.agu>0);
+  if(st==='aprovado')   rows = rows.filter(r=>r.apr>0);
+  if(st==='perdido')    rows = rows.filter(r=>r.per>0);
+  _clFiltered = rows;
+  renderClientesTable(rows);
+}
+
+function renderClientesTable(rows){
+  const maxVt = Math.max(...rows.map(r=>r.vt), 1);
+  let lastV='', total=0, totalVa=0;
+  document.getElementById('clientes-tbody').innerHTML = rows.map(r=>{
+    total += r.vt; totalVa += r.va;
+    const showV = r.v !== lastV; lastV = r.v;
+    const bgR = showV ? 'var(--bg)' : 'var(--surface)';
+    const um = MLABELS[r.um] || r.um;
+    return `<tr style="background:${bgR}">
+      <td style="font-size:11px;font-weight:${showV?'600':'400'};color:var(--t${showV?'1':'3'})">${showV?r.v:''}</td>
+      <td style="font-size:11px">${r.cl}</td>
+      <td style="font-size:10px;color:var(--t3)">${r.loc}</td>
+      <td style="text-align:center;font-size:11px">${r.n}</td>
+      <td style="text-align:right;font-size:11px;font-family:'DM Mono',monospace">${fmtM(r.vt)}</td>
+      <td style="text-align:right;font-size:11px;font-family:'DM Mono',monospace;color:var(--green)">${r.va>0?fmtM(r.va):'—'}</td>
+      <td style="text-align:center;font-size:11px">${r.apr>0?`<span style="background:var(--green-lt);color:var(--green);padding:1px 6px;border-radius:8px;font-weight:600">${r.apr}</span>`:'—'}</td>
+      <td style="text-align:center;font-size:11px">${r.agu>0?`<span style="background:var(--amber-lt);color:var(--amber);padding:1px 6px;border-radius:8px;font-weight:600">${r.agu}</span>`:'—'}</td>
+      <td style="text-align:center;font-size:11px">${r.per>0?`<span style="background:var(--red-lt);color:var(--red);padding:1px 6px;border-radius:8px;font-weight:600">${r.per}</span>`:'—'}</td>
+      <td style="text-align:center;font-size:10px;color:var(--t3)">${um}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('clientes-count').textContent = rows.length + ' clientes · ' + new Set(rows.map(r=>r.v)).size + ' vendedores';
+  document.getElementById('cl-footer-count').textContent = rows.length + ' clientes exibidos';
+  document.getElementById('cl-footer-total').textContent = fmtM(total) + ' total · ' + fmtM(totalVa) + ' ajustado';
+}
+
+function exportClientesCSV(){
+  const rows = _clFiltered.length ? _clFiltered : CONTATOS_DATA;
+  const lines = [['Vendedor','Cliente','Localidade','Propostas','Valor Total','Valor Ajustado','Aprovado','Aguardando','Perdido','Ultimo Mes']];
+  rows.forEach(r=>lines.push([r.v,r.cl,r.loc,r.n,r.vt.toFixed(2).replace('.',','),r.va.toFixed(2).replace('.',','),r.apr,r.agu,r.per,MLABELS[r.um]||r.um]));
+  const csv = lines.map(l=>l.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(';')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));
+  a.download = 'clientes_por_vendedor.csv';
+  a.click();
+}
+
+
+
+// ============================================================
+// METAS & COMPARATIVO
+// ============================================================
+let METAS = {};  // { 'YYYY-MM': valorEmReais }
+
+function loadMetas(){
+  try { METAS = JSON.parse(localStorage.getItem('indicadores_metas')||'{}'); } catch(e){ METAS={}; }
+}
+function saveMetas(){
+  document.querySelectorAll('.meta-input').forEach(inp=>{
+    const mes = inp.dataset.mes;
+    const val = parseFloat(inp.value.replace(',','.'));
+    if(!isNaN(val) && val > 0) METAS[mes] = val * 1e6;
+    else delete METAS[mes];
+  });
+  localStorage.setItem('indicadores_metas', JSON.stringify(METAS));
+  document.getElementById('modal-metas').classList.remove('open');
+  // Refresh current tab
+  updateMensal();
+  if(tabInited['visao-geral']) initOverview();
+}
+
+function buildMetasModal(){
+  const box = document.getElementById('metas-inputs');
+  if(!box || !MESES.length) return;
+  box.innerHTML = MESES.map(m=>`
+    <div class="meta-input-row">
+      <label>${MLABELS[m]}</label>
+      <input class="meta-input" data-mes="${m}" type="number" min="0" step="0.1"
+        value="${METAS[m]?(METAS[m]/1e6).toFixed(2):''}" placeholder="ex: 2.00">
+    </div>`).join('');
+}
+
+function deltaHtml(curr, prev, isVal){
+  if(prev===undefined||prev===null||prev===0) return '';
+  const diff = curr - prev;
+  const pct = Math.round(Math.abs(diff)/prev*100);
+  const up = diff >= 0;
+  const arrow = up ? '▲' : '▼';
+  const cls = up ? 'up' : 'down';
+  const label = isVal ? fmtM(Math.abs(diff)) : Math.abs(diff).toLocaleString('pt-BR');
+  return `<div class="delta ${cls}">${arrow} ${label} (${pct}%) vs mês ant.</div>`;
+}
+
+function metaBarHtml(curr, meta){
+  if(!meta) return '';
+  const pct = Math.min(Math.round(curr/meta*100), 100);
+  const over = curr >= meta;
+  const color = over ? '#38A169' : curr/meta > 0.75 ? '#D97706' : '#E53E3E';
+  return `<div class="meta-bar-wrap">
+    <div class="meta-bar-label"><span>Meta ${fmtM(meta)}</span><span style="color:${color};font-weight:600">${Math.round(curr/meta*100)}%</span></div>
+    <div class="meta-bar-track"><div class="meta-bar-fill" style="width:${pct}%;background:${color}"></div></div>
+  </div>`;
+}
+
+initApp();
+</script>
+
+<!-- MODAL METAS -->
+<div id="modal-metas">
+  <div id="modal-metas-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+      <div style="font-size:16px;font-weight:700;color:var(--t1)">🎯 Metas mensais</div>
+      <button onclick="saveMetas()" style="padding:7px 18px;border-radius:8px;background:#38A169;color:#fff;border:none;font-size:12px;font-weight:600;cursor:pointer">Salvar</button>
+    </div>
+    <div style="font-size:11px;color:var(--t3);margin-bottom:16px">Valor faturado (aprovado) esperado por mês — em R$ milhões.</div>
+    <div id="metas-inputs"></div>
+    <button onclick="document.getElementById('modal-metas').classList.remove('open')" style="margin-top:18px;width:100%;padding:8px;border-radius:8px;background:transparent;border:1px solid var(--border-md);color:var(--t3);font-size:12px;cursor:pointer">Fechar</button>
+  </div>
+</div>
+
+</body>
+</html>
