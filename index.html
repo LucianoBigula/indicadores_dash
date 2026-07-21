@@ -85,6 +85,23 @@ tr:hover td{background:#F8FAFB}
 .chip-nap{background:#F3F4F6;color:var(--t2)}
 
 /* MINI BAR */
+
+/* Meta & delta */
+.delta{font-size:11px;font-weight:600;margin-top:3px}
+.delta.up{color:#68D391}.delta.down{color:#FC8181}.delta.neutral{color:#A0AEC0}
+.meta-bar-wrap{margin-top:6px}
+.meta-bar-label{display:flex;justify-content:space-between;font-size:10px;color:var(--t3);margin-bottom:3px}
+.meta-bar-track{background:rgba(255,255,255,.08);border-radius:4px;height:5px;overflow:hidden}
+.meta-bar-fill{height:100%;border-radius:4px;transition:width .4s}
+.meta-tag{font-size:10px;margin-top:4px;color:var(--t3)}
+/* Modal de metas */
+#modal-metas{display:none;position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.55);align-items:center;justify-content:center}
+#modal-metas.open{display:flex}
+#modal-metas-box{background:var(--surface);border:1px solid var(--border-md);border-radius:16px;padding:28px;width:420px;max-height:80vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.meta-input-row{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border-lt)}
+.meta-input-row label{font-size:12px;font-weight:500;color:var(--t2)}
+.meta-input-row input{width:130px;font-family:'DM Mono',monospace;font-size:12px;padding:5px 8px;border:1px solid var(--border-md);border-radius:6px;background:var(--bg);color:var(--t1);text-align:right;outline:none}
+
 .mini-bar-track{background:#EDF0F5;border-radius:3px;height:8px;overflow:hidden;min-width:60px}
 .mini-bar-fill{height:8px;border-radius:3px}
 
@@ -137,6 +154,9 @@ canvas.spark{display:block}
       &#8593; Atualizar dados
       <input type="file" id="file-input" accept=".xlsx,.xls" style="display:none" onchange="handleUpload(event)">
     </label>
+    <button onclick="buildMetasModal();document.getElementById('modal-metas').classList.add('open')" style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;background:rgba(56,161,105,0.15);border:1px solid rgba(56,161,105,0.4);color:#68D391;transition:background .15s" onmouseover="this.style.background='rgba(56,161,105,0.28)'" onmouseout="this.style.background='rgba(56,161,105,0.15)'">
+      &#127919; Metas
+    </button>
     <button id="btn-clear" onclick="clearData()" style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;background:rgba(229,62,62,0.15);border:1px solid rgba(229,62,62,0.4);color:#FC8181;transition:background .15s" onmouseover="this.style.background='rgba(229,62,62,0.28)'" onmouseout="this.style.background='rgba(229,62,62,0.15)'">
       &#10005; Limpar dados
     </button>
@@ -398,6 +418,7 @@ canvas.spark{display:block}
 </div><!-- /wrap -->
 
 <script>
+
 // ============================================================
 // DATA
 // ============================================================
@@ -409,6 +430,10 @@ const MONTHLY = [];
 const VM_RAW = [];
 
 const VEND_TOTALS = [];
+const DAILY_DATA = [];
+const WEEKLY_DATA = [];
+const CONTATOS_DATA = [];
+const CONTATOS_MES = [];
 
 // ============================================================
 // HELPERS
@@ -460,7 +485,9 @@ function initTab(id){
 // VISÃO GERAL
 // ============================================================
 function initOverview(){
+  if(!MONTHLY.length) return;
   const labs = MESES.map(m=>MLABELS[m]);
+
   mkChart('c-overview-val',{type:'bar',data:{labels:labs,datasets:[
     {label:'Valor total',data:MONTHLY.map(m=>+(m.valor_total/1e6).toFixed(2)),backgroundColor:'#3182CE99',borderColor:'#3182CE',borderWidth:1,borderRadius:4,yAxisID:'y'},
     {label:'Ajustado',data:MONTHLY.map(m=>+(m.valor_ajustado/1e6).toFixed(2)),type:'line',borderColor:'#38A169',backgroundColor:'transparent',borderWidth:2,pointRadius:3,pointBackgroundColor:'#38A169',tension:.3,yAxisID:'y'},
@@ -470,12 +497,22 @@ function initOverview(){
     {label:'Propostas',data:MONTHLY.map(m=>m.qtd),backgroundColor:'#D9770699',borderColor:'#D97706',borderWidth:1,borderRadius:4},
   ]},options:{...baseOpts()}});
 
-  const totStatus={aguardando:421,aprovado:142,perdido:481,nao_aprov:507,pendente:112};
-  mkChart('c-status-doughnut',{type:'doughnut',data:{labels:['Aguardando','Aprovado','Perdida','Não aprov.','Pendente'],datasets:[{data:[422,142,481,507,112],backgroundColor:['#D97706','#38A169','#E53E3E','#6B7280','#805AD5'],borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{size:10},color:lc,boxWidth:12}}}}});
+  // Dynamic status totals
+  const agu=MONTHLY.reduce((a,m)=>a+m.aguardando,0);
+  const apr=MONTHLY.reduce((a,m)=>a+m.aprovado,0);
+  const per=MONTHLY.reduce((a,m)=>a+m.perdido,0);
+  const nap=MONTHLY.reduce((a,m)=>a+m.nao_aprov,0);
+  const pen=MONTHLY.reduce((a,m)=>a+(m.pendente||0),0);
+  mkChart('c-status-doughnut',{type:'doughnut',data:{labels:['Aguardando','Aprovado','Perdida','Não aprov.','Pendente'],datasets:[{data:[agu,apr,per,nap,pen],backgroundColor:['#D97706','#38A169','#E53E3E','#6B7280','#805AD5'],borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{size:10},color:lc,boxWidth:12}}}}});
 
-  mkChart('c-temp-doughnut',{type:'doughnut',data:{labels:['Quente 🔥','Morna 🌡','Fria ❄'],datasets:[{data:[200,284,1026],backgroundColor:['#E53E3E','#D97706','#3182CE'],borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{size:10},color:lc,boxWidth:12}}}}});
+  // Dynamic temp totals
+  const qte=MONTHLY.reduce((a,m)=>a+m.quente,0);
+  const mor=MONTHLY.reduce((a,m)=>a+m.morna,0);
+  const fri=MONTHLY.reduce((a,m)=>a+(m.fria||0),0);
+  mkChart('c-temp-doughnut',{type:'doughnut',data:{labels:['Quente 🔥','Morna 🌡','Fria ❄'],datasets:[{data:[qte,mor,fri],backgroundColor:['#E53E3E','#D97706','#3182CE'],borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{font:{size:10},color:lc,boxWidth:12}}}}});
 
   const top5=VEND_TOTALS.slice(0,5);
+  if(!top5.length) return;
   const maxV=top5[0].valor_total;
   document.getElementById('top5-bars').innerHTML=top5.map((v,i)=>`
     <div style="margin-bottom:10px">
@@ -518,12 +555,40 @@ function updateMensal(){
   const totVA=data.reduce((a,m)=>a+m.valor_ajustado,0);
   const totAg=data.reduce((a,m)=>a+m.aguardando,0);
   const totAp=data.reduce((a,m)=>a+m.aprovado,0);
+  // Delta vs previous month (only when a specific month is selected)
+  let prevM = null;
+  if(sel){
+    const idx = MESES.indexOf(sel);
+    if(idx > 0) prevM = MONTHLY.find(m=>m.mes_key===MESES[idx-1]);
+  }
+  const meta = sel ? METAS[sel] : null;
   document.getElementById('mensal-kpis').innerHTML=`
-    <div class="kpi blue"><div class="kl">Propostas</div><div class="kv">${totQtd.toLocaleString('pt-BR')}</div><div class="ks">${sel?MLABELS[sel]:'Período completo'}</div></div>
-    <div class="kpi blue"><div class="kl">Valor total</div><div class="kv">${fmtM(totVT)}</div><div class="ks">&nbsp;</div></div>
-    <div class="kpi green"><div class="kl">Valor ajustado</div><div class="kv">${fmtM(totVA)}</div><div class="ks">${totVT>0?Math.round(totVA/totVT*100)+'% do total':'—'}</div></div>
-    <div class="kpi amber"><div class="kl">Aguardando</div><div class="kv">${totAg}</div><div class="ks">${totQtd>0?Math.round(totAg/totQtd*100)+'% das propostas':'—'}</div></div>
-    <div class="kpi green"><div class="kl">Aprovado</div><div class="kv">${totAp}</div><div class="ks">${totQtd>0?Math.round(totAp/totQtd*100)+'% das propostas':'—'}</div></div>`;
+    <div class="kpi blue">
+      <div class="kl">Propostas</div><div class="kv">${totQtd.toLocaleString('pt-BR')}</div>
+      <div class="ks">${sel?MLABELS[sel]:'Período completo'}</div>
+      ${sel&&prevM?deltaHtml(totQtd,prevM.qtd,false):''}
+    </div>
+    <div class="kpi blue">
+      <div class="kl">Valor total</div><div class="kv">${fmtM(totVT)}</div>
+      <div class="ks">&nbsp;</div>
+      ${sel&&prevM?deltaHtml(totVT,prevM.valor_total,true):''}
+    </div>
+    <div class="kpi green">
+      <div class="kl">Valor ajustado</div><div class="kv">${fmtM(totVA)}</div>
+      <div class="ks">${totVT>0?Math.round(totVA/totVT*100)+'% do total':'—'}</div>
+      ${sel&&prevM?deltaHtml(totVA,prevM.valor_ajustado,true):''}
+    </div>
+    <div class="kpi amber">
+      <div class="kl">Aguardando</div><div class="kv">${totAg}</div>
+      <div class="ks">${totQtd>0?Math.round(totAg/totQtd*100)+'% das propostas':'—'}</div>
+      ${sel&&prevM?deltaHtml(totAg,prevM.aguardando,false):''}
+    </div>
+    <div class="kpi green">
+      <div class="kl">Aprovado</div><div class="kv">${totAp}</div>
+      <div class="ks">${totQtd>0?Math.round(totAp/totQtd*100)+'% das propostas':'—'}</div>
+      ${sel&&prevM?deltaHtml(totAp,prevM.aprovado,false):''}
+      ${meta?metaBarHtml(totAp,meta):''}
+    </div>`;
 
   // Chart 1
   const metricKey={vt:'valor_total',va:'valor_ajustado',qt:'qtd'}[mensalMetric];
@@ -943,12 +1008,6 @@ function handleUpload(event){
       const totAgu = parsed.filter(r=>r.stat==='Aguardando').length;
       const totPer = parsed.filter(r=>r.stat==='Perdida'||r.stat==='PERDIDA').length;
 
-      document.querySelector('#page-visao-geral .kpi-row .kpi.blue:nth-child(1) .kv').textContent = parsed.length.toLocaleString('pt-BR');
-      document.querySelector('#page-visao-geral .kpi-row .kpi.blue:nth-child(2) .kv').textContent = fmtM(totVT);
-      document.querySelector('#page-visao-geral .kpi-row .kpi.green:nth-child(3) .kv').textContent = fmtM(totVA);
-      document.querySelector('#page-visao-geral .kpi-row .kpi.amber:nth-child(4) .kv').textContent = totAgu.toLocaleString('pt-BR');
-      document.querySelector('#page-visao-geral .kpi-row .kpi.red:nth-child(5) .kv').textContent = totPer.toLocaleString('pt-BR');
-
       // Update header info
       const minD = new Date(Math.min(...parsed.map(r=>r.dt)));
       const maxD = new Date(Math.max(...parsed.map(r=>r.dt)));
@@ -1035,6 +1094,10 @@ function clearData(){
   showEmptyState();
 }
 function initApp(){
+  loadMetas();
+  // Wire modal backdrop close
+  var _mm=document.getElementById('modal-metas');
+  if(_mm&&!_mm._wired){_mm._wired=true;_mm.addEventListener('click',function(e){if(e.target===this)this.classList.remove('open');});}
   if(!MONTHLY || !MONTHLY.length){
     showEmptyState();
   } else {
@@ -1043,14 +1106,11 @@ function initApp(){
     tabInited['visao-geral'] = true;
   }
 }
-initApp();
 
 // ============================================================
 // DAILY & WEEKLY DATA
 // ============================================================
-const DAILY_DATA = [];
 
-const WEEKLY_DATA = [];
 
 const WD_NAMES = ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
 let dayMetric='qtd', wkMetric='qtd';
@@ -1130,8 +1190,6 @@ function buildWeeklyChart(){
 // ============================================================
 // CONTATOS POR VENDEDOR
 // ============================================================
-const CONTATOS_MES = [];
-const CONTATOS_DATA = [];
 
 let _clFiltered = [];
 
@@ -1208,6 +1266,78 @@ function exportClientesCSV(){
   a.click();
 }
 
+
+
+// ============================================================
+// METAS & COMPARATIVO
+// ============================================================
+let METAS = {};  // { 'YYYY-MM': valorEmReais }
+
+function loadMetas(){
+  try { METAS = JSON.parse(localStorage.getItem('indicadores_metas')||'{}'); } catch(e){ METAS={}; }
+}
+function saveMetas(){
+  document.querySelectorAll('.meta-input').forEach(inp=>{
+    const mes = inp.dataset.mes;
+    const val = parseFloat(inp.value.replace(',','.'));
+    if(!isNaN(val) && val > 0) METAS[mes] = val * 1e6;
+    else delete METAS[mes];
+  });
+  localStorage.setItem('indicadores_metas', JSON.stringify(METAS));
+  document.getElementById('modal-metas').classList.remove('open');
+  // Refresh current tab
+  updateMensal();
+  if(tabInited['visao-geral']) initOverview();
+}
+
+function buildMetasModal(){
+  const box = document.getElementById('metas-inputs');
+  if(!box || !MESES.length) return;
+  box.innerHTML = MESES.map(m=>`
+    <div class="meta-input-row">
+      <label>${MLABELS[m]}</label>
+      <input class="meta-input" data-mes="${m}" type="number" min="0" step="0.1"
+        value="${METAS[m]?(METAS[m]/1e6).toFixed(2):''}" placeholder="ex: 2.00">
+    </div>`).join('');
+}
+
+function deltaHtml(curr, prev, isVal){
+  if(prev===undefined||prev===null||prev===0) return '';
+  const diff = curr - prev;
+  const pct = Math.round(Math.abs(diff)/prev*100);
+  const up = diff >= 0;
+  const arrow = up ? '▲' : '▼';
+  const cls = up ? 'up' : 'down';
+  const label = isVal ? fmtM(Math.abs(diff)) : Math.abs(diff).toLocaleString('pt-BR');
+  return `<div class="delta ${cls}">${arrow} ${label} (${pct}%) vs mês ant.</div>`;
+}
+
+function metaBarHtml(curr, meta){
+  if(!meta) return '';
+  const pct = Math.min(Math.round(curr/meta*100), 100);
+  const over = curr >= meta;
+  const color = over ? '#38A169' : curr/meta > 0.75 ? '#D97706' : '#E53E3E';
+  return `<div class="meta-bar-wrap">
+    <div class="meta-bar-label"><span>Meta ${fmtM(meta)}</span><span style="color:${color};font-weight:600">${Math.round(curr/meta*100)}%</span></div>
+    <div class="meta-bar-track"><div class="meta-bar-fill" style="width:${pct}%;background:${color}"></div></div>
+  </div>`;
+}
+
+initApp();
 </script>
+
+<!-- MODAL METAS -->
+<div id="modal-metas">
+  <div id="modal-metas-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+      <div style="font-size:16px;font-weight:700;color:var(--t1)">🎯 Metas mensais</div>
+      <button onclick="saveMetas()" style="padding:7px 18px;border-radius:8px;background:#38A169;color:#fff;border:none;font-size:12px;font-weight:600;cursor:pointer">Salvar</button>
+    </div>
+    <div style="font-size:11px;color:var(--t3);margin-bottom:16px">Valor faturado (aprovado) esperado por mês — em R$ milhões.</div>
+    <div id="metas-inputs"></div>
+    <button onclick="document.getElementById('modal-metas').classList.remove('open')" style="margin-top:18px;width:100%;padding:8px;border-radius:8px;background:transparent;border:1px solid var(--border-md);color:var(--t3);font-size:12px;cursor:pointer">Fechar</button>
+  </div>
+</div>
+
 </body>
 </html>
